@@ -1,5 +1,4 @@
 import Text from "../componentes/Texto";
-import BotaoAtualizar from "../componentes/BotaoAtualizar";
 import { chaveCidade, normalizarTexto, rotuloCidade, localizacaoVisita } from "../lib/cidades";
 import useLayoutResponsivo from "../componentes/useLayoutResponsivo";
 import Icone from '../componentes/Icone';
@@ -67,11 +66,15 @@ export default function Visitas() {
         ListHeaderComponent={
           <>
             <Text style={estilos.chamada}>Lugares que fazem parte de você</Text>
-            <View style={{ flexDirection: compacto ? "column" : "row", alignItems: compacto ? "flex-start" : "center", gap: 8 }}>
-              <Text accessibilityRole="header" style={visual.title}>Minhas visitas</Text>
-              <BotaoAtualizar carregando={carregando} onPress={recarregarVisitas} />
-            </View>
-            {!!erro && <Text accessibilityLiveRegion="polite" style={visual.subtitle}>Não foi possível atualizar suas visitas. Toque em Atualizar para tentar novamente.</Text>}
+            <Text accessibilityRole="header" style={visual.title}>Minhas visitas</Text>
+            {!!erro && (
+              <View style={estilos.aviso}>
+                <Text accessibilityLiveRegion="polite" style={visual.subtitle}>Não foi possível carregar suas visitas.</Text>
+                <Pressable accessibilityRole="button" disabled={carregando} onPress={recarregarVisitas} style={estilos.tentar}>
+                  <Text style={visual.link}>Tentar novamente</Text>
+                </Pressable>
+              </View>
+            )}
             <View style={estilos.busca}>
               <Icone nome="busca" tamanho={20} cor={cores.suave} />
               <TextInput
@@ -132,7 +135,7 @@ export default function Visitas() {
                 </Text>
               </Pressable>
             )}
-            {!carregando && (
+            {!carregando && (!erro || todas.length > 0) && (
               <Text accessibilityLiveRegion="polite" style={estilos.total}>
                 {filtradas.length} {filtradas.length === 1 ? "visita encontrada" : "visitas encontradas"}
               </Text>
@@ -143,13 +146,7 @@ export default function Visitas() {
         ListEmptyComponent={
           carregando ? (
             <ActivityIndicator color={cores.verde} />
-          ) : erro ? (
-            <Pressable onPress={recarregarVisitas}>
-              <Text style={visual.subtitle}>
-                {erro} Toque para tentar novamente.
-              </Text>
-            </Pressable>
-          ) : (
+          ) : erro ? null : (
             <Text style={[visual.subtitle, { paddingVertical: 24 }]}>
               Nenhuma visita encontrada. Experimente limpar os filtros.
             </Text>
@@ -172,6 +169,16 @@ export default function Visitas() {
 }
 
 const estilos = StyleSheet.create({
+  aviso: {
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingTop: 7,
+    backgroundColor: "#FFF",
+    borderColor: cores.borda,
+    borderWidth: 1,
+    borderRadius: 12,
+  },
+  tentar: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center" },
   total: {
     color: cores.verde,
     fontSize: 14,

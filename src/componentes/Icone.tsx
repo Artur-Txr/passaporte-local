@@ -44,6 +44,7 @@ export default function Icone({
   return (
     <Text
       accessible={false}
+      allowFontScaling={false}
       style={{
         fontFamily: "Simbolos",
         fontSize: tamanho,
