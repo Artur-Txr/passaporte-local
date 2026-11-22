@@ -45,7 +45,6 @@ function Navegacao({ fontesProntas }: { fontesProntas: boolean }) {
         <Stack.Screen name="sobre" />
         <Stack.Screen name="editar-perfil" />
         <Stack.Screen name="cidade" />
-        <Stack.Screen name="colecao-prototipo" />
       </Stack.Protected>
     </Stack>
   );

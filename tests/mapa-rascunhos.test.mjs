@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coordenadasValidas, htmlMapa, urlRota } from '../src/lib/mapa.ts';
+import { coordenadasValidas, htmlMapa, interpretarCoordenadas, interpretarLugares, urlBuscaGoogleMaps, urlRota } from '../src/lib/mapa.ts';
 import { agendarRascunho } from '../src/lib/filaRascunho.ts';
 
 test('rota aponta para as coordenadas da visita sem fixar a origem do visitante', () => {
@@ -25,6 +25,29 @@ test('mapa aceita coordenadas reais e rejeita pares incompletos e valores não f
   for (const ponto of [null, {}, { latitude: null, longitude: null }, { latitude: 91, longitude: 0 }, { latitude: 0, longitude: 181 }, { latitude: NaN, longitude: 0 }]) {
     assert.equal(coordenadasValidas(ponto), false);
   }
+});
+
+test('seletor aceita coordenadas copiadas do Google Maps e rejeita pontos fora dos limites', () => {
+  assert.deepEqual(interpretarCoordenadas(' -9.581031, -38.204784 '), { latitude: -9.581031, longitude: -38.204784 });
+  assert.deepEqual(interpretarCoordenadas('0, 0'), { latitude: 0, longitude: 0 });
+  for (const texto of ['-9.581031', '91, -38.2', '-9.58, 181', '-9.58, -38.2, 50', 'Paulo Afonso, BA']) {
+    assert.equal(interpretarCoordenadas(texto), null);
+  }
+});
+
+test('busca apresenta referências distintas para o pico e o monumento da Serra do Umbuzeiro', () => {
+  const propriedades = { name: 'Serra do Umbuzeiro', city: 'Paulo Afonso', state: 'Bahia' };
+  const resultados = interpretarLugares({ features: [
+    { geometry: { type: 'Point', coordinates: [-38.2048059, -9.5799941] }, properties: { ...propriedades, osm_key: 'natural', osm_value: 'peak' } },
+    { geometry: { type: 'Point', coordinates: [-38.2048094, -9.5810506] }, properties: { ...propriedades, osm_key: 'historic', osm_value: 'monument' } },
+  ] });
+  assert.deepEqual(resultados.map(local => local.endereco), ['Pico · Paulo Afonso · Bahia', 'Monumento · Paulo Afonso · Bahia']);
+  const url = new URL(urlBuscaGoogleMaps('  Serra do Umbuzeiro, Paulo Afonso & região  '));
+  assert.equal(url.origin, 'https://www.google.com');
+  assert.equal(url.pathname, '/maps/search/');
+  assert.equal(url.searchParams.get('api'), '1');
+  assert.equal(url.searchParams.get('query'), 'Serra do Umbuzeiro, Paulo Afonso & região');
+  assert.equal(urlBuscaGoogleMaps('   '), null);
 });
 
 test('nomes de lugares não conseguem encerrar o script do mapa', () => {

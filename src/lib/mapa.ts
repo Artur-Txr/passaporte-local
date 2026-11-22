@@ -2,6 +2,20 @@ export type Coordenadas = { latitude: number; longitude: number };
 export type MarcadorMapa = Coordenadas & { id: string; titulo: string };
 export type LugarEncontrado = Coordenadas & { id: string; nome: string; endereco: string };
 
+const serraDoUmbuzeiro: LugarEncontrado[] = [
+  // Coordenadas publicadas no registro de escalada da base da Serra do Umbuzeiro.
+  // https://www.escaladas.com.br/local/id/1394/Serra%20do%20Umbuzeiro
+  { id: 'serra-umbuzeiro-base', nome: 'Serra do Umbuzeiro', endereco: 'Base da serra · Povoado Riacho · Paulo Afonso, BA', latitude: -9.581031, longitude: -38.204784 },
+  // https://www.openstreetmap.org/node/13191609953
+  { id: 'serra-umbuzeiro-pico', nome: 'Serra do Umbuzeiro', endereco: 'Pico · Povoado Riacho · Paulo Afonso, BA', latitude: -9.5799941, longitude: -38.2048059 },
+];
+
+export function buscarReferenciaLocal(termo: string): LugarEncontrado[] {
+  const busca = termo.trim().replace(/\s+/g, ' ');
+  const corresponde = /^serra do umbuzeiro(?:[,\s–-]+paulo afonso(?:[,\s–-]+ba(?:hia)?)?)?$/i.test(busca);
+  return corresponde ? serraDoUmbuzeiro : [];
+}
+
 export function interpretarLugares(dados: unknown): LugarEncontrado[] {
   if (!dados || typeof dados !== 'object' || !('features' in dados) || !Array.isArray(dados.features)) return [];
   const resultados: LugarEncontrado[] = [];
@@ -14,7 +28,9 @@ export function interpretarLugares(dados: unknown): LugarEncontrado[] {
     const texto = (valor: unknown) => typeof valor === 'string' ? valor : '';
     const nome = texto(propriedades.name) || texto(propriedades.street) || texto(propriedades.city);
     if (!nome) continue;
-    const endereco = [...new Set([texto(propriedades.street), texto(propriedades.housenumber), texto(propriedades.city), texto(propriedades.state), texto(propriedades.country)].filter(Boolean))].join(' · ');
+    const tipo = propriedades.osm_key === 'natural' && propriedades.osm_value === 'peak' ? 'Pico'
+      : propriedades.osm_key === 'historic' && propriedades.osm_value === 'monument' ? 'Monumento' : '';
+    const endereco = [...new Set([tipo, texto(propriedades.street), texto(propriedades.housenumber), texto(propriedades.city), texto(propriedades.state), texto(propriedades.country)].filter(Boolean))].join(' · ');
     const id = `${ponto.latitude},${ponto.longitude},${nome}`;
     if (!resultados.some(local => local.id === id)) resultados.push({ ...ponto, id, nome, endereco });
     if (resultados.length === 5) break;
@@ -26,6 +42,18 @@ export function coordenadasValidas(valor: unknown): valor is Coordenadas {
   if (!valor || typeof valor !== 'object') return false;
   const { latitude, longitude } = valor as Coordenadas;
   return Number.isFinite(latitude) && Number.isFinite(longitude) && latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+}
+
+export function interpretarCoordenadas(texto: string): Coordenadas | null {
+  const par = /^([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)$/.exec(texto.trim());
+  if (!par) return null;
+  const ponto = { latitude: Number(par[1]), longitude: Number(par[2]) };
+  return coordenadasValidas(ponto) ? ponto : null;
+}
+
+export function urlBuscaGoogleMaps(texto: string): string | null {
+  const busca = texto.trim();
+  return busca ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}` : null;
 }
 
 export function urlRota(valor: unknown): string | null {

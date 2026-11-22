@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { interpretarLugares, coordenadasValidas } from '../src/lib/mapa.ts';
+import * as mapa from '../src/lib/mapa.ts';
+
+const { interpretarLugares, coordenadasValidas } = mapa;
 
 function carregar(nome, dependencias, globais = {}) {
   const exports = {};
@@ -31,7 +33,7 @@ test('busca ignora coordenadas inválidas, limita resultados e remove repetiçõ
 
 test('busca por nome consulta somente ao solicitar e reutiliza o resultado em cache', async () => {
   let chamadas = 0;
-  const servico = carregar('buscaLocalService', { '../lib/mapa': { interpretarLugares } }, { fetch: async url => {
+  const servico = carregar('buscaLocalService', { '../lib/mapa': mapa }, { fetch: async url => {
     chamadas++;
     assert.equal(new URL(url).searchParams.get('q'), 'Museu do Amanhã, Rio');
     return { ok: true, json: async () => ({ features: [feature('Museu', [-43, -22])] }) };
@@ -41,6 +43,16 @@ test('busca por nome consulta somente ao solicitar e reutiliza o resultado em ca
   await servico.buscarLugares('Museu do Amanhã, Rio');
   await servico.buscarLugares('Museu do Amanhã, Rio');
   assert.equal(chamadas, 1);
+});
+
+test('base e pico da Serra do Umbuzeiro são encontrados sem depender da rede', async () => {
+  const servico = carregar('buscaLocalService', { '../lib/mapa': mapa }, { fetch: async () => { throw new Error('Sem rede'); } });
+  for (const termo of ['Serra do Umbuzeiro', 'Serra do Umbuzeiro, Paulo Afonso, BA', 'Serra do Umbuzeiro, Paulo Afonso - Bahia']) {
+    const locais = await servico.buscarLugares(termo);
+    assert.deepEqual(locais.map(local => local.id), ['serra-umbuzeiro-base', 'serra-umbuzeiro-pico']);
+    assert.ok(locais.every(coordenadasValidas));
+  }
+  await assert.rejects(servico.buscarLugares('Serra do Umbuzeiro, Aiuaba, CE'), /Sem rede/);
 });
 
 test('permissão negada não tenta ler a posição do celular', async () => {

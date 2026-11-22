@@ -189,7 +189,7 @@ Guarda o registro de um lugar visitado e sua lembrança.
 | `fotos_adicionais` | `text[]` | Caminhos de até quatro fotografias adicionais, na ordem do álbum. |
 | `latitude`, `longitude` | `double precision`, opcionais | Coordenadas escolhidas no mapa. |
 | `criado_em`, `atualizado_em` | `timestamptz` | Controle da criação e da última alteração. |
-| `origem_colecao` | `integer`, opcional | Identificador da importação da coleção inicial, para evitar duplicidade por autor. |
+| `origem_colecao` | `integer`, opcional | Campo legado de importação. Novas visitas são cadastradas diretamente pelo usuário. |
 | `busca_texto` | `text`, gerado | Combina lugar, cidade e UF em minúsculas e sem acentos para a busca. |
 | `avaliacao` | `smallint`, opcional | Campo legado para compatibilidade com registros antigos. A avaliação foi retirada da interface. |
 

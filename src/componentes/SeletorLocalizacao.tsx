@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { coordenadasValidas, type Coordenadas, type LugarEncontrado } from '../lib/mapa';
+import { coordenadasValidas, interpretarCoordenadas, urlBuscaGoogleMaps, type Coordenadas, type LugarEncontrado } from '../lib/mapa';
 import { buscarLugares } from '../servicos/buscaLocalService';
 import { obterLocalizacaoAtual } from '../servicos/localizacaoAtualService';
 import CampoTexto from './CampoTexto';
@@ -39,6 +39,12 @@ export default function SeletorLocalizacao({ valor, onChange, bloqueado, buscaIn
   }
   async function pesquisar() {
     if (trava.current) return;
+    const coordenadas = interpretarCoordenadas(busca);
+    if (coordenadas) {
+      Keyboard.dismiss();
+      marcar(coordenadas, true);
+      return;
+    }
     if (busca.trim().length < 3) { setErro('Digite pelo menos 3 caracteres para buscar.'); return; }
     Keyboard.dismiss(); trava.current = true;
     const consulta = ++versao.current;
@@ -47,10 +53,18 @@ export default function SeletorLocalizacao({ valor, onChange, bloqueado, buscaIn
       const locais = await buscarLugares(busca);
       if (consulta === versao.current) { setResultados(locais); setPesquisou(true); }
     } catch {
-      if (consulta === versao.current) setErro('Não foi possível buscar esse lugar. Confira a conexão e tente novamente.');
+      if (consulta === versao.current) setErro('A busca está indisponível. Você pode buscar no Google Maps e colar as coordenadas aqui.');
     } finally {
       if (consulta === versao.current) { trava.current = false; setOcupado(null); }
     }
+  }
+  async function abrirBuscaGoogle() {
+    const url = urlBuscaGoogleMaps(busca);
+    if (!url) { setErro('Digite o nome do lugar ou o endereço.'); return; }
+    Keyboard.dismiss();
+    setErro('');
+    try { await Linking.openURL(url); }
+    catch { setErro('Não foi possível abrir o Google Maps.'); }
   }
   async function localizar() {
     if (trava.current) return;
@@ -83,20 +97,23 @@ export default function SeletorLocalizacao({ valor, onChange, bloqueado, buscaIn
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
           <Text accessibilityRole="header" style={visual.section}>Onde fica o lugar?</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}><CampoTexto icone="busca" accessibilityLabel="Nome do lugar ou endereço" placeholder="Lugar, endereço ou cidade" value={busca} maxLength={160} returnKeyType="search" onSubmitEditing={() => void pesquisar()} onChangeText={texto => { cancelarOperacao(); setBusca(texto); setResultados([]); setPesquisou(false); setErro(''); }} style={{ backgroundColor: '#FFFFFF', borderRadius: 12, paddingRight: 10, marginVertical: 8 }} /></View>
+            <View style={{ flex: 1 }}><CampoTexto icone="busca" accessibilityLabel="Lugar, endereço ou coordenadas" placeholder="Lugar, endereço ou coordenadas" value={busca} maxLength={160} returnKeyType="search" onSubmitEditing={() => void pesquisar()} onChangeText={texto => { cancelarOperacao(); setBusca(texto); setResultados([]); setPesquisou(false); setErro(''); }} style={{ backgroundColor: '#FFFFFF', borderRadius: 12, paddingRight: 10, marginVertical: 8 }} /></View>
             <Pressable accessibilityRole="button" disabled={!!ocupado} onPress={() => void pesquisar()} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }}><Text style={visual.link}>Buscar</Text></Pressable>
           </View>
-          <Pressable accessibilityRole="button" disabled={!!ocupado} onPress={() => void localizar()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={visual.link}>Usar localização atual</Text></Pressable>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
+            <Pressable accessibilityRole="button" disabled={!!ocupado} onPress={() => void localizar()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={visual.link}>Usar localização atual</Text></Pressable>
+            <Pressable accessibilityRole="link" disabled={!!ocupado} onPress={() => void abrirBuscaGoogle()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={visual.link}>Buscar no Google Maps</Text></Pressable>
+          </View>
           {!!ocupado && <View style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}><ActivityIndicator /><Text style={visual.meta}>{ocupado === 'gps' ? 'Obtendo sua posição…' : 'Buscando lugares…'}</Text></View>}
           {!!erro && <Text accessibilityRole="alert" style={visual.subtitle}>{erro}</Text>}
-          {pesquisou && !resultados.length && <Text style={visual.subtitle}>Nenhum lugar encontrado. Inclua a cidade ou marque o ponto no mapa.</Text>}
+          {pesquisou && !resultados.length && <Text style={visual.subtitle}>Nenhum lugar encontrado. Inclua a cidade ou busque no Google Maps e cole as coordenadas aqui.</Text>}
           {!!resultados.length && <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 150 }}>
             {resultados.map(local => <Pressable key={local.id} accessibilityRole="button" onPress={() => { Keyboard.dismiss(); marcar(local, true); }} style={{ paddingVertical: 12 }}><Text style={visual.section}>{local.nome}</Text><Text style={visual.meta}>{local.endereco}</Text></Pressable>)}
           </ScrollView>}
           <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright').catch(() => setErro('Não foi possível abrir o link.'))}><Text style={visual.meta}>Busca Photon · © OpenStreetMap</Text></Pressable>
           <Text style={[visual.meta, { paddingVertical: 6 }]}>Toque no mapa para ajustar o ponto.</Text>
         </View>
-        <MapaInterativo key={tentativa} marcadores={marcadores} editavel onEscolher={ponto => marcar(ponto, false)} onErro={() => setErroMapa(true)} />
+        <MapaInterativo key={tentativa} marcadores={marcadores} editavel pontoSelecionado={escolha} onEscolher={ponto => marcar(ponto, false)} onErro={() => setErroMapa(true)} />
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
           {erroMapa && <Pressable accessibilityRole="button" onPress={() => { setErroMapa(false); centralizar(escolha); tentar(v => v + 1); }}><Text style={visual.link}>Falha ao carregar o mapa. Tentar novamente.</Text></Pressable>}
           {escolha && <Text style={[visual.meta, { marginTop: 6 }]}>{escolha.latitude.toFixed(5)}, {escolha.longitude.toFixed(5)}{precisao !== null ? ` · Precisão de aproximadamente ${Math.ceil(precisao)} m` : ''}</Text>}
