@@ -1,12 +1,7 @@
-# Protótipo público — Passaporte Local
+# Protótipo do Passaporte Local
 
-**https://artur-txr.github.io/passaporte-local/**
+O protótipo mostra as telas e o fluxo de registro de passeios. Foi feito com HTML, CSS e JavaScript, usa visitas de exemplo e guarda os registros no navegador com IndexedDB.
 
-17 telas e estados de interface, três paletas e nova logo. Base inicial: 13 visitas demonstrativas, nove cidades e 27 fotografias reais. Datas, avaliações e comentários são fictícios.
+Para abrir uma cópia local, use o arquivo `index.html` com a pasta `assets` no mesmo diretório. [Abrir no GitHub Pages](https://artur-txr.github.io/passaporte-local/).
 
-HTML/CSS/JavaScript, dados locais em IndexedDB e autenticação simulada. Até cinco fotos por visita, com primeira foto como capa. Sem sincronização entre aparelhos. Recuperação, ajuda, sobre e backup não fazem parte das 17 telas.
-
-- [Apresentação e roteiro](apresentacao/README.md)
-- [Créditos das fotos](CREDITOS.md)
-
-GitHub Pages publica `main` / `/docs`. Para testar localmente, abra index.html mantendo assets/ na mesma pasta. Para verificar os dados e arquivos a partir da raiz do repositório: `npm run verificar:prototipo`.
+As fontes das imagens estão em [Créditos das fotos](CREDITOS.md).
