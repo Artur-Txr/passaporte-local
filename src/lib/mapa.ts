@@ -10,10 +10,24 @@ const serraDoUmbuzeiro: LugarEncontrado[] = [
   { id: 'serra-umbuzeiro-pico', nome: 'Serra do Umbuzeiro', endereco: 'Pico · Povoado Riacho · Paulo Afonso, BA', latitude: -9.5799941, longitude: -38.2048059 },
 ];
 
+const embarqueXingo: LugarEncontrado = {
+  // https://www.openstreetmap.org/node/4257999097
+  id: 'xingo-embarque-karrancas',
+  nome: 'Cânions de Xingó — Embarque Karrancas',
+  endereco: 'Ponto de embarque · Canindé de São Francisco · SE',
+  latitude: -9.6169804,
+  longitude: -37.8132573,
+};
+
 export function buscarReferenciaLocal(termo: string): LugarEncontrado[] {
   const busca = termo.trim().replace(/\s+/g, ' ');
-  const corresponde = /^serra do umbuzeiro(?:[,\s–-]+paulo afonso(?:[,\s–-]+ba(?:hia)?)?)?$/i.test(busca);
-  return corresponde ? serraDoUmbuzeiro : [];
+  if (/^serra do umbuzeiro(?:[,\s–-]+paulo afonso(?:[,\s–-]+ba(?:hia)?)?)?$/i.test(busca)) return serraDoUmbuzeiro;
+
+  const semAcentos = busca.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  if (/^can(?:ion|ions|yon|yons) d[eo] xingo(?:[,\s–-]+canin?de d[eo] sao francisco)?(?:[,\s–-]+(?:se|sergipe))?$/.test(semAcentos)) {
+    return [embarqueXingo];
+  }
+  return [];
 }
 
 export function interpretarLugares(dados: unknown): LugarEncontrado[] {

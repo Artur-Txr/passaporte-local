@@ -10,7 +10,7 @@ O projeto foi desenvolvido na disciplina de Desenvolvimento Mobile do curso de S
 - Buscar visitas por lugar ou cidade, filtrar por categoria e consultar os passeios no mapa.
 - Explorar as visitas da comunidade, abrir perfis, curtir e comentar.
 - Salvar lugares na lista **Quero conhecer** e receber notificações sobre interações nas próprias publicações.
-- Criar conta, editar o perfil e recuperar a senha.
+- Criar conta, editar o perfil com foto e bio e recuperar a senha.
 
 ## Como o app foi feito
 
@@ -34,8 +34,8 @@ Cada visita pertence a um perfil. Curtidas, comentários e favoritos se ligam à
 
 No Windows, também dá para usar `Iniciar-Celular-WiFi.cmd`, `Iniciar-BlueStacks.cmd` ou `Iniciar-PC.cmd`.
 
-Se estiver criando um banco do zero, aplique os arquivos de `supabase/migrations/` em ordem. Depois execute, dentro de `supabase/`, os scripts `comunidade-social.sql`, `perfis-publicos-e-categorias.sql`, `resumo-viajante.sql`, `busca-lugares.sql`, `favoritos-notificacoes-localizacao.sql` e `login-google.sql`, nessa ordem. O último ajusta a criação e a sincronização do nome do perfil.
+Se estiver criando um banco do zero, aplique os arquivos de `supabase/migrations/` em ordem. Depois execute, dentro de `supabase/`, os scripts `comunidade-social.sql`, `perfis-publicos-e-categorias.sql`, `resumo-viajante.sql`, `busca-lugares.sql`, `favoritos-notificacoes-localizacao.sql` e `sincronizar-nome-perfil.sql`, nessa ordem.
 
 ## Protótipo
 
-A primeira versão das telas foi montada em HTML, CSS e JavaScript e está publicada no GitHub Pages. [Abrir o protótipo](https://artur-txr.github.io/passaporte-local/).
+A primeira versão das telas foi montada em HTML, CSS e JavaScript e está publicada no GitHub Pages. As fotos de exemplo e seus créditos ficam na pasta do protótipo. [Abrir o protótipo](https://artur-txr.github.io/passaporte-local/).

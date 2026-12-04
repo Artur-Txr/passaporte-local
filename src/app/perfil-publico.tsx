@@ -46,7 +46,11 @@ export default function PerfilPublico() {
     <FlatList data={visitas} keyExtractor={visita => visita.id} contentContainerStyle={visual.content} refreshing={carregando} onRefresh={() => void carregar(true)}
       ListHeaderComponent={<View style={{ marginBottom: 16 }}>
         <Cabecalho titulo="Perfil de viajante" voltar />
-        {perfil && <View style={{ gap: 12, marginVertical: 12 }}><Avatar nome={perfil.nome} caminho={perfil.avatar_path} tamanho={72} /><Text accessibilityRole="header" style={visual.title}>{perfil.nome}</Text><Text style={visual.subtitle}>Lugares e histórias pelo Brasil.</Text></View>}
+        {perfil && <View style={{ gap: 12, marginVertical: 12 }}>
+          <Avatar nome={perfil.nome} caminho={perfil.avatar_path} tamanho={72} />
+          <Text accessibilityRole="header" style={visual.title}>{perfil.nome}</Text>
+          {!!perfil.bio && <Text style={visual.subtitle}>{perfil.bio}</Text>}
+        </View>}
         {resumo && <View style={{ gap: 8, marginBottom: 12 }}>
           <Text style={visual.section}>{resumo.visitas} visitas · {cidades.length} cidades</Text>
           <Text style={visual.subtitle}>{cidades.join('  •  ')}</Text>

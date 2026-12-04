@@ -18,7 +18,6 @@ export default function Sobre() {
         <Text style={visual.link}>Licenças de recursos</Text>
       </Pressable>
       {licencas && <View style={{ gap: 12 }}>
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL('https://commons.wikimedia.org/wiki/File:Largo_do_Pelourinho_Salvador_2019-9748.jpg')} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={visual.link}>Foto de abertura · Paul R. Burley · CC BY-SA 4.0</Text></Pressable>
         {licencasFontes.map(fonte => <View key={fonte.nome}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: fonteAberta === fonte.nome }} onPress={() => abrirFonte(valor => valor === fonte.nome ? '' : fonte.nome)} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={visual.link}>{fonte.nome}</Text></Pressable>
           {fonteAberta === fonte.nome && <Text style={visual.meta}>{fonte.texto}</Text>}

@@ -2,6 +2,7 @@ import { paleta } from "../lib/paleta";
 import Text from "./Texto";
 import { rotuloCidade, localizacaoVisita } from "../lib/cidades";
 import useFotoPrivada from "./useFotoPrivada";
+import FotoCapa from "./FotoCapa";
 import type { ReactNode } from "react";
 import useLayoutResponsivo from "./useLayoutResponsivo";
 import { formatarDataVisita } from "../lib/formatacaoData";
@@ -129,68 +130,85 @@ export function NavegacaoInferior({
     </View>
   );
 }
-export function MiniFoto({ visita, compacto = false }: { visita: Visita; compacto?: boolean }) {
+export function MiniFoto({ visita, compacto = false, bilhete = false }: { visita: Visita; compacto?: boolean; bilhete?: boolean }) {
   const { url, erro, carregando, tentarNovamente, falhar } = useFotoPrivada(visita.foto_path ?? null);
-  if (visita.foto_path && (erro || carregando)) return <Pressable disabled={carregando} accessibilityRole="button" accessibilityLabel={carregando ? 'Carregando foto' : 'Tentar carregar foto novamente'} onPress={(evento) => { evento.stopPropagation(); tentarNovamente(); }} style={[visual.thumb, compacto && { width: 80, height: 68 }, { justifyContent: 'center', alignItems: 'center', padding: 4 }]}><Text style={{ color: cores.verde, fontSize: 11, textAlign: 'center' }}>{carregando ? 'Carregando…' : 'Foto indisponível. Tentar novamente'}</Text></Pressable>;
-  return url ? (
-    <Image
-      source={{ uri: url }}
-      style={[visual.thumb, compacto && { width: 80, height: 68 }]}
-      onError={falhar}
-    />
-  ) : (
-    <View
-      style={[
-        visual.thumb,
-        compacto && { width: 80, height: 68 },
-        {
-          backgroundColor: paleta.claro,
-          alignItems: "center",
-          justifyContent: "center",
-        },
-      ]}
-    >
-      <Icone nome="lugar" tamanho={36} cor={paleta.petroleo} />
-      <Text style={{ color: cores.verde, fontSize: 10 }}>VISITADO</Text>
-    </View>
-  );
+  const altura = bilhete ? (compacto ? 82 : 94) : (compacto ? 68 : 85);
+  const largura = bilhete ? (compacto ? 79 : 106) : (compacto ? 80 : 91);
+  const tamanho = [visual.thumb, { width: largura, height: altura }];
+
+  if (visita.foto_path && (erro || carregando)) {
+    return (
+      <Pressable disabled={carregando} accessibilityRole="button"
+        accessibilityLabel={carregando ? "Carregando foto" : "Tentar carregar foto novamente"}
+        onPress={(evento) => { evento.stopPropagation(); tentarNovamente(); }}
+        style={[tamanho, bilheteEstilos.fotoVazia]}>
+        <Text style={bilheteEstilos.statusFoto}>{carregando ? "Carregando…" : "Foto indisponível. Tentar novamente"}</Text>
+      </Pressable>
+    );
+  }
+  if (url && bilhete) {
+    return <View style={[tamanho, bilheteEstilos.quadro]}>
+      <FotoCapa uri={url} altura={altura} foco={visita.capa_foco} onError={falhar} />
+    </View>;
+  }
+  if (url) return <Image source={{ uri: url }} style={tamanho} onError={falhar} />;
+  return <View style={[tamanho, bilheteEstilos.fotoVazia]}>
+    <Icone nome="lugar" tamanho={bilhete ? 27 : 36} cor={paleta.petroleo} />
+    {!bilhete && <Text style={{ color: cores.verde, fontSize: 10 }}>VISITADO</Text>}
+  </View>;
 }
 export function BilheteVisita({
   visita,
   compacto = false,
+  bilhete = false,
   miniatura,
   aoAbrir,
 }: {
   visita: Visita;
   compacto?: boolean;
+  bilhete?: boolean;
   miniatura?: import("react").ReactNode;
   aoAbrir?: () => void;
 }) {
   const { compacto: telaCompacta } = useLayoutResponsivo();
+  const cidade = rotuloCidade(visita.cidade, visita.uf);
+  const localidade = localizacaoVisita(visita.cidade, visita.uf).localidade;
+  const data = formatarDataVisita(visita.data);
+  const detalhes = [cidade, !compacto && localidade, formatarDataVisita(visita.data, true), !compacto && visita.categoria]
+    .filter(Boolean).join(", ");
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Ver detalhes de ${visita.lugar}`}
+      accessibilityHint={bilhete ? detalhes : undefined}
       onPress={aoAbrir ?? (() =>
         router.push({ pathname: "/detalhes", params: { id: visita.id } })
       )}
-      style={[visual.ticket, compacto && { minHeight: 76, padding: 6 }]}
+      style={({ pressed }) => [visual.ticket, compacto && { minHeight: 76, padding: 6 },
+        bilhete && bilheteEstilos.cartao, bilhete && telaCompacta && bilheteEstilos.cartaoCompacto, pressed && bilheteEstilos.pressionado]}
     >
-
-      {miniatura ?? <MiniFoto visita={visita} compacto={compacto || telaCompacta} />}
+      {miniatura ?? <MiniFoto visita={visita} compacto={compacto || telaCompacta} bilhete={bilhete} />}
       <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
         <Text
           numberOfLines={2}
-          style={{ fontSize: 15, fontWeight: "700", color: cores.tinta }}
+          style={{ fontSize: bilhete ? 16 : 15, fontWeight: "700", color: cores.tinta }}
         >
           {visita.lugar}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icone nome="lugar" tamanho={14} cor={cores.suave} /><Text style={[visual.meta, { flex: 1 }]}>{rotuloCidade(visita.cidade, visita.uf)}</Text></View>
-        {!!localizacaoVisita(visita.cidade, visita.uf).localidade && !compacto && <Text style={[visual.meta, { fontSize: 11 }]}>{localizacaoVisita(visita.cidade, visita.uf).localidade}</Text>}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icone nome="calendario" tamanho={14} cor={cores.suave} /><Text style={[visual.meta, { flexShrink: 1 }]}>{formatarDataVisita(visita.data)}</Text></View>
-        {!compacto && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icone nome={visita.categoria === 'Parque' ? 'natureza' : visita.categoria === 'Museu' ? 'museu' : visita.categoria === 'Cafeteria' ? 'cafe' : 'lugar'} tamanho={14} cor={cores.suave} /><Text style={visual.meta}>{visita.categoria}</Text></View>}
+        <View style={bilheteEstilos.linhaInfo}><Icone nome="lugar" tamanho={14} cor={cores.suave} /><Text style={[visual.meta, { flex: 1 }]}>{cidade}</Text></View>
+        {!!localidade && !compacto && <Text style={[visual.meta, { fontSize: 11 }]}>{localidade}</Text>}
+        <View style={bilheteEstilos.linhaInfo}><Icone nome="calendario" tamanho={14} cor={cores.suave} /><Text style={[visual.meta, { flexShrink: 1 }]}>{data}</Text></View>
+        {!compacto && (bilhete
+          ? <View style={bilheteEstilos.categoria}><Text style={bilheteEstilos.categoriaTexto}>{visita.categoria}</Text></View>
+          : <View style={bilheteEstilos.linhaInfo}><Icone nome={visita.categoria === 'Parque' ? 'natureza' : visita.categoria === 'Museu' ? 'museu' : visita.categoria === 'Cafeteria' ? 'cafe' : 'lugar'} tamanho={14} cor={cores.suave} /><Text style={visual.meta}>{visita.categoria}</Text></View>
+        )}
       </View>
-      <Icone nome="proximo" tamanho={24} cor={cores.suave} />
+      {bilhete && <View pointerEvents="none" style={bilheteEstilos.perfuracao}>
+        {Array.from({ length: 9 }, (_, i) => <View key={i} style={bilheteEstilos.ponto} />)}
+        <View style={[bilheteEstilos.recorte, { top: -5 }]} />
+        <View style={[bilheteEstilos.recorte, { bottom: -5 }]} />
+      </View>}
+      <Icone nome="proximo" tamanho={bilhete ? 18 : 24} cor={bilhete ? cores.laranja : cores.suave} />
     </Pressable>
   );
 }
@@ -199,27 +217,30 @@ export function Filtro({
   opcoes,
   onChange,
   destaque = false,
+  titulo,
 }: {
   valor: string;
   opcoes: { id: string; nome: string }[];
   onChange: (id: string) => void;
   destaque?: boolean;
+  titulo?: string;
 }) {
   const [aberto, setAberto] = useState(false);
+  const selecionada = opcoes.find((o) => o.id === valor)?.nome;
   return (
     <>
       <Pressable
         accessibilityRole="button"
         onPress={() => setAberto(true)}
         accessibilityState={{ expanded: aberto, selected: destaque }}
-        accessibilityLabel={opcoes.find((o) => o.id === valor)?.nome ?? "Selecionar opção"}
+        accessibilityLabel={titulo && selecionada ? `${titulo}, ${selecionada}` : selecionada ?? "Selecionar opção"}
         style={[visual.select, destaque && { backgroundColor: cores.verde, borderColor: cores.verde }]}
       >
         <Text
           numberOfLines={1}
           style={{ flex: 1, color: destaque ? "#FFF" : cores.tinta, fontSize: 14, fontWeight: destaque ? "700" : "400" }}
         >
-          {opcoes.find((o) => o.id === valor)?.nome}
+          {selecionada}
         </Text>
         <Icone nome="expandir" tamanho={18} cor={destaque ? "#FFF" : cores.verde} />
       </Pressable>
@@ -231,7 +252,7 @@ export function Filtro({
       >
         <Pressable onPress={() => setAberto(false)} style={visual.overlay}>
           <Dialogo>
-            <Text style={visual.section}>Selecione uma opção</Text>
+            <Text style={visual.section}>{titulo ?? "Selecione uma opção"}</Text>
             <ScrollView style={{ maxHeight: 320 }}>
               {opcoes.map((o) => (
                 <Pressable
@@ -343,6 +364,23 @@ export const visual = StyleSheet.create({
     backgroundColor: cores.papel,
     borderRadius: 18,
   },
+});
+
+const bilheteEstilos = StyleSheet.create({
+  quadro: { overflow: "hidden", backgroundColor: paleta.claro },
+  fotoVazia: { backgroundColor: paleta.claro, justifyContent: "center", alignItems: "center", padding: 4 },
+  statusFoto: { color: cores.verde, fontSize: 11, textAlign: "center" },
+  cartao: { gap: 10, padding: 10, paddingRight: 7, marginTop: 0, minHeight: 114 },
+  cartaoCompacto: { gap: 6, padding: 8, paddingRight: 5 },
+  linhaInfo: { flexDirection: "row", alignItems: "center", gap: 4 },
+  categoria: { alignSelf: "flex-start", maxWidth: "100%", marginTop: 2, backgroundColor: paleta.coralClaro,
+    borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  categoriaTexto: { fontSize: 11, color: "#843724", fontWeight: "700" },
+  perfuracao: { alignSelf: "stretch", width: 2, marginVertical: -10, paddingVertical: 14, justifyContent: "space-between" },
+  ponto: { width: 2, height: 3, borderRadius: 1, backgroundColor: cores.borda },
+  recorte: { position: "absolute", left: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: cores.papel,
+    borderWidth: 1, borderColor: cores.borda },
+  pressionado: { opacity: 0.8 },
 });
 
 export function Dialogo({ children }: { children: ReactNode }) {

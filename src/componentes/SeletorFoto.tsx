@@ -87,7 +87,7 @@ export default function SeletorFoto({
         ) : (
           <>
             {!fotoAtual && <View pointerEvents="none" style={{ position: "absolute", right: -8, bottom: -10, width: 110, height: 85, transform: [{ rotate: "12deg" }], opacity: 0.55, borderWidth: 6, borderColor: "#FFFFFF" }}>
-              <Image source={require("../../assets/prototipo/paisagem.png")} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+              <Image source={require("../../assets/identidade/placeholder-foto.png")} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
             </View>}
             <Icone nome="camera" tamanho={30} />
             <Text

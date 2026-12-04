@@ -12,6 +12,7 @@ import { useAutenticacao } from '../contextos/AutenticacaoContext';
 import { fotosDaVisita } from '../dados/visitas';
 import { formatarDataVisita } from '../lib/formatacaoData';
 import { rotuloCidade } from '../lib/cidades';
+import { apresentarLembranca } from '../lib/lembranca';
 import { obterPublicacao, type Publicacao } from '../servicos/comunidadeService';
 
 export default function DetalhesPublicacao() {
@@ -28,6 +29,7 @@ export default function DetalhesPublicacao() {
       .catch(() => { if (ativo) setErro('Não foi possível abrir esta visita. Ela pode ter sido removida.'); });
     return () => { ativo = false; };
   }, [id, tentativa]));
+  const { lembranca, dataAproximada } = apresentarLembranca(visita?.comentario ?? '');
   return <SafeAreaView style={visual.screen}>
     <ScrollView contentContainerStyle={visual.content}>
       <Cabecalho titulo="Detalhes da visita" voltar />
@@ -36,11 +38,13 @@ export default function DetalhesPublicacao() {
           <Avatar nome={visita.perfis?.nome ?? 'Viajante'} caminho={visita.perfis?.avatar_path} />
           <Text style={[visual.section, { flex: 1, minWidth: 0 }]}>{visita.perfis?.nome ?? 'Viajante'}</Text>
         </Pressable>
-        <AlbumVisita fotos={fotosDaVisita({ ...visita, data: visita.data_visita })} />
-        <Text style={[visual.title, { marginTop: 14 }]}>{visita.lugar}</Text>
+        <AlbumVisita fotos={fotosDaVisita(visita)} />
+        <Text accessibilityRole="header" style={[visual.title, { marginTop: 14 }]}>{visita.lugar}</Text>
         <LocalizacaoVisita key={`mapa-${visita.id}`} visita={visita} rotulo={rotuloCidade(visita.cidade, visita.uf)} />
-        <Text style={visual.subtitle}>{visita.categoria} · {formatarDataVisita(visita.data_visita.split('-').reverse().join('/'), true)}</Text>
-        <View style={{ marginVertical: 20 }}><Text style={visual.section}>Minha lembrança</Text><Text style={visual.subtitle}>{visita.comentario || 'Uma descoberta para guardar.'}</Text></View>
+        <Text style={[visual.subtitle, { marginBottom: 16 }]}>
+          {visita.categoria} · {formatarDataVisita(visita.data_visita.split('-').reverse().join('/'), true)}{dataAproximada ? ' (aprox.)' : ''}
+        </Text>
+        {!!lembranca && <View style={{ marginBottom: 20 }}><Text style={visual.section}>Lembrança</Text><Text style={visual.subtitle}>{lembranca}</Text></View>}
         <InteracoesPublicacao key={`interacoes-${visita.id}`} visitaId={visita.id} />
         {visita.usuario_id === sessao?.user.id && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/editar-visita', params: { id: visita.id } })} style={visual.button}><Text style={visual.buttonText}>Editar visita</Text></Pressable>}
       </>}

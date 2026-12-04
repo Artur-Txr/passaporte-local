@@ -58,7 +58,9 @@ export default function InteracoesPublicacao({ visitaId, compacto = false }: { v
           style={({ pressed }) => [estilosAcoes.botao, curtidas?.curtida && estilosAcoes.ativo, (pressed || ocupado || !curtidas) && estilosAcoes.atenuado]}>
           <Icone nome={curtidas?.curtida ? 'curtido' : 'curtir'} tamanho={20} cor={curtidas?.curtida ? '#A54332' : paleta.petroleo} />
           <Text style={[estilosAcoes.rotulo, curtidas?.curtida && estilosAcoes.rotuloAtivo]}>
-            {curtidas?.total ?? '…'}{compacto ? '' : curtidas?.total === 1 ? ' curtida' : ' curtidas'}
+            {compacto
+              ? `${curtidas?.curtida ? 'Curtido' : 'Curtir'}${curtidas?.total ? ` ${curtidas.total}` : ''}`
+              : `${curtidas?.total ?? '…'} ${curtidas?.total === 1 ? 'curtida' : 'curtidas'}`}
           </Text>
         </Pressable>
         <Pressable accessibilityRole="button"
@@ -67,7 +69,9 @@ export default function InteracoesPublicacao({ visitaId, compacto = false }: { v
           style={({ pressed }) => [estilosAcoes.botao, pressed && estilosAcoes.atenuado]}>
           <Icone nome="comentar" tamanho={20} />
           <Text style={estilosAcoes.rotulo}>
-            {compacto ? curtidas?.comentarios ?? '…' : `Comentários${curtidas ? ` (${curtidas.comentarios})` : ''}`}
+            {compacto
+              ? `Comentar${curtidas?.comentarios ? ` ${curtidas.comentarios}` : ''}`
+              : `Comentários${curtidas ? ` (${curtidas.comentarios})` : ''}`}
           </Text>
         </Pressable>
         <View style={estilosAcoes.salvar}><BotaoFavorito visitaId={visitaId} compacto={compacto} /></View>

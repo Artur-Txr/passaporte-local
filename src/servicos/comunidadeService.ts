@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { normalizarTexto } from '../lib/cidades';
+import type { FocoCapa } from '../lib/capaVisita';
 
 export type Publicacao = {
   id: string;
@@ -10,6 +11,7 @@ export type Publicacao = {
   data_visita: string;
   comentario: string;
   foto_path: string | null;
+  capa_foco: FocoCapa;
   fotos_adicionais: string[];
   categoria: string;
   latitude: number | null;
@@ -19,7 +21,7 @@ export type Publicacao = {
 
 const tamanhoPagina = 20;
 
-export const camposPublicacao = 'id,usuario_id,lugar,cidade,uf,categoria,data_visita,comentario,foto_path,fotos_adicionais,latitude,longitude,perfis!visitas_usuario_id_fkey(nome,avatar_path)';
+export const camposPublicacao = 'id,usuario_id,lugar,cidade,uf,categoria,data_visita,comentario,foto_path,capa_foco,fotos_adicionais,latitude,longitude,perfis!visitas_usuario_id_fkey(nome,avatar_path)';
 
 export async function listarPublicacoes(pagina: number, filtros: { busca?: string; categoria?: string; usuarioId?: string } = {}): Promise<Publicacao[]> {
   const inicio = pagina * tamanhoPagina;
@@ -45,21 +47,15 @@ export async function obterPublicacao(id: string): Promise<Publicacao> {
 }
 
 export async function obterPerfilPublico(id: string) {
-  const { data, error } = await supabase.from('perfis').select('id,nome,avatar_path').eq('id', id).single();
+  const { data, error } = await supabase.from('perfis').select('id,nome,avatar_path,bio').eq('id', id).single();
   if (error) throw error;
-  return data as { id: string; nome: string; avatar_path: string | null };
+  return data as { id: string; nome: string; avatar_path: string | null; bio: string | null };
 }
 
 export async function obterResumoViajante(id: string) {
   const { data, error } = await supabase.rpc('resumo_viajante', { viajante_id: id });
   if (error) throw error;
   return data as { visitas: number; cidades: { cidade: string; uf: string; quantidade: number }[] };
-}
-
-export async function carregarFotoPublicacao(caminho: string): Promise<string> {
-  const { data, error } = await supabase.storage.from('fotos-visitas').createSignedUrl(caminho, 3600);
-  if (error) throw error;
-  return data.signedUrl;
 }
 
 export type ComentarioPublicacao = {

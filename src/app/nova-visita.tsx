@@ -6,6 +6,8 @@ import { paleta } from "../lib/paleta";
 import Text from "../componentes/Texto";
 import useProtegerFormulario from "../componentes/useProtegerFormulario";
 import { formatarEntradaData } from "../lib/formatacaoData";
+import { chaveRascunhoNovaVisita, temRascunhoVisita } from "../lib/rascunhoVisita";
+import type { FocoCapa } from "../lib/capaVisita";
 import useLayoutResponsivo from "../componentes/useLayoutResponsivo";
 import CampoTexto from "../componentes/CampoTexto";
 import { Cabecalho, Decoracao, Filtro } from "../componentes/Design";
@@ -44,6 +46,7 @@ export default function NovaVisita() {
   const [data, setData] = useState("");
   const [comentario, setComentario] = useState("");
   const [fotos, setFotos] = useState<FotoAlbum[]>([]);
+  const [focoCapa, setFocoCapa] = useState<FocoCapa>(50);
   const [selecionandoFoto, setSelecionandoFoto] = useState(false);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -54,9 +57,10 @@ export default function NovaVisita() {
 
   const fotosEnviadas = useRef(new Map<FotoSelecionada, string>());
 
+  const camposRascunho = { lugar, cidade, uf, categoria, data, comentario, latitude: localizacao?.latitude ?? null, longitude: localizacao?.longitude ?? null };
   const rascunho = useRascunho(
-    `passaporte:rascunho:${sessao?.user.id}:nova`,
-    { lugar, cidade, uf, categoria, data, comentario, latitude: localizacao?.latitude ?? null, longitude: localizacao?.longitude ?? null },
+    chaveRascunhoNovaVisita(sessao?.user.id ?? ''),
+    camposRascunho,
     dados => {
       setLugar(dados.lugar); setCidade(dados.cidade); setUf(dados.uf);
       setCategoria(dados.categoria); setData(dados.data); setComentario(dados.comentario);
@@ -65,7 +69,7 @@ export default function NovaVisita() {
   );
   const bloqueado = salvando || selecionandoFoto || !rascunho.pronto;
   const alterado = !!(lugar || cidade || uf || categoria || data || comentario || fotos.length || localizacao);
-  const concluirESair = useProtegerFormulario(alterado, bloqueado);
+  const concluirESair = useProtegerFormulario(alterado, bloqueado, rascunho.limpar);
 
 
   function acompanharSelecao(selecionando: boolean) {
@@ -84,6 +88,21 @@ export default function NovaVisita() {
   function informarErro(titulo: string, mensagem: string) {
     setErro(`${titulo}. ${mensagem}`);
     if (Platform.OS !== "web") Alert.alert(titulo, mensagem);
+  }
+
+  async function guardarRascunho() {
+    if (bloqueado || envioEmAndamento.current || selecaoEmAndamento.current) return;
+    envioEmAndamento.current = true;
+    setSalvando(true);
+    try {
+      await rascunho.guardarAgora(camposRascunho);
+      concluirESair(voltar);
+    } catch {
+      informarErro('Não foi possível guardar o rascunho', 'Tente novamente antes de sair.');
+    } finally {
+      envioEmAndamento.current = false;
+      setSalvando(false);
+    }
   }
 
   async function salvarVisita() {
@@ -144,6 +163,7 @@ export default function NovaVisita() {
         data,
         comentario: comentario.trim(),
         foto_path: capa ?? null,
+        capa_foco: capa ? focoCapa : 50,
         fotos_adicionais: fotosAdicionais,
         latitude: localizacao?.latitude ?? null,
         longitude: localizacao?.longitude ?? null,
@@ -257,7 +277,8 @@ export default function NovaVisita() {
           <SeletorLocalizacao buscaInicial={[lugar, cidade, uf].filter(Boolean).join(", ")} valor={localizacao} onChange={setLocalizacao} bloqueado={bloqueado} />
           <Text style={[styles.fieldLabel, { marginTop: 24 }]}>Minha lembrança</Text>
 
-          <EditorAlbum fotos={fotos} onChange={setFotos} bloqueado={bloqueado} onSelecionandoChange={acompanharSelecao} />
+          <EditorAlbum fotos={fotos} onChange={novasFotos => { if (novasFotos[0] !== fotos[0]) setFocoCapa(50); setFotos(novasFotos); }}
+            focoCapa={focoCapa} onFocoCapa={setFocoCapa} bloqueado={bloqueado} onSelecionandoChange={acompanharSelecao} />
 
           <Text style={styles.fieldLabel}>Sua lembrança (opcional)</Text>
 
@@ -301,6 +322,13 @@ export default function NovaVisita() {
                   : "Guardar visita"}
             </Text>
           </Pressable>
+          {temRascunhoVisita(camposRascunho) && (
+            <Pressable accessibilityRole="button" disabled={bloqueado} onPress={() => void guardarRascunho()}
+              style={{ alignItems: 'center', padding: 14 }}>
+              <Text style={{ color: paleta.petroleo, fontWeight: '700' }}>Guardar rascunho</Text>
+              {fotos.length > 0 && <Text style={styles.hint}>As fotos podem ser adicionadas ao retomar.</Text>}
+            </Pressable>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

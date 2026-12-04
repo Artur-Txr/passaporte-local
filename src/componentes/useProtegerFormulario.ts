@@ -3,7 +3,7 @@ import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { router } from 'expo-router';
 import { Alert, BackHandler, Platform } from 'react-native';
 
-export default function useProtegerFormulario(alterado: boolean, ocupado: boolean) {
+export default function useProtegerFormulario(alterado: boolean, ocupado: boolean, limparRascunho?: () => Promise<void>) {
   const navigation = useNavigation();
   const salvo = useRef(false);
   const [saida, setSaida] = useState<(() => void) | null>(null);
@@ -14,7 +14,10 @@ export default function useProtegerFormulario(alterado: boolean, ocupado: boolea
       if (Platform.OS !== 'web') Alert.alert('Aguarde', 'Conclua a operação antes de sair.');
       return;
     }
-    const descartar = () => navigation.dispatch(data.action);
+    const descartar = async () => {
+      await limparRascunho?.();
+      navigation.dispatch(data.action);
+    };
     if (Platform.OS === 'web') {
       if (window.confirm('Descartar as alterações não salvas?')) descartar();
     } else Alert.alert('Descartar alterações?', 'Os campos e a foto ainda não foram salvos.', [

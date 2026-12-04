@@ -12,9 +12,11 @@ import { supabase } from "../lib/supabase";
 import Avatar from '../componentes/Avatar';
 import SeletorFoto from '../componentes/SeletorFoto';
 import { obterPerfilPublico } from '../servicos/comunidadeService';
-import { enviarAvatar, salvarAvatar } from '../servicos/perfilService';
+import { enviarAvatar, salvarDadosPerfil } from '../servicos/perfilService';
 import { useFeedback } from '../contextos/FeedbackContext';
 import type { FotoSelecionada } from '../servicos/selecaoFotoService';
+
+const limiteBio = 160;
 
 export default function EditarPerfil() {
   const { sessao, carregando } = useAutenticacao();
@@ -30,6 +32,8 @@ function FormularioPerfil({ usuarioId, nomeInicial, emailInicial }: { usuarioId:
   const [foto, setFoto] = useState<FotoSelecionada | null>(null);
   const [removerFoto, setRemoverFoto] = useState(false);
   const [perfilPronto, setPerfilPronto] = useState(false);
+  const [bioInicial, setBioInicial] = useState("");
+  const [bio, setBio] = useState("");
   const [selecionando, setSelecionando] = useState(false);
   const [tentativa, tentar] = useState(0);
   const fotoEnviada = useRef<{ foto: FotoSelecionada; caminho: string } | null>(null);
@@ -39,20 +43,33 @@ function FormularioPerfil({ usuarioId, nomeInicial, emailInicial }: { usuarioId:
   const [erro, setErro] = useState("");
   useEffect(() => {
     let ativo = true;
-    obterPerfilPublico(usuarioId).then(perfil => { if (ativo) { setAvatarInicial(perfil.avatar_path); setPerfilPronto(true); setErro(''); } })
-      .catch(() => { if (ativo) setErro('Não foi possível carregar a foto do perfil. Toque em Tentar novamente.'); });
+    obterPerfilPublico(usuarioId).then(perfil => {
+      if (!ativo) return;
+      setAvatarInicial(perfil.avatar_path);
+      setBioInicial(perfil.bio ?? "");
+      setBio(perfil.bio ?? "");
+      setPerfilPronto(true);
+      setErro("");
+    }).catch(() => { if (ativo) setErro('Não foi possível carregar os dados do perfil.'); });
     return () => { ativo = false; };
   }, [usuarioId, tentativa]);
   const enviando = useRef(false);
   const novoNome = nome.trim();
   const novoEmail = email.trim();
+  const novaBio = bio.trim();
   const mudouEmail = novoEmail.toLowerCase() !== emailInicial.toLowerCase();
-  const alterado = novoNome !== nomeInicial || mudouEmail || !!foto || removerFoto;
+  const mudouBio = novaBio !== bioInicial;
+  const mudouAvatar = !!foto || removerFoto;
+  const alterado = novoNome !== nomeInicial || mudouEmail || mudouBio || mudouAvatar;
   const bloqueado = salvando || selecionando || !perfilPronto;
   const concluir = useProtegerFormulario(alterado, salvando || selecionando);
 
   async function salvar() {
     if (!alterado || bloqueado || enviando.current) return;
+    if (novaBio.length > limiteBio) {
+      setErro(`A bio pode ter até ${limiteBio} caracteres.`);
+      return;
+    }
     if (!novoNome || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(novoEmail)) {
       setErro("Informe seu nome e um e-mail válido.");
       return;
@@ -66,7 +83,19 @@ function FormularioPerfil({ usuarioId, nomeInicial, emailInicial }: { usuarioId:
         caminho = fotoEnviada.current?.foto === foto ? fotoEnviada.current.caminho : await enviarAvatar(usuarioId, foto);
         fotoEnviada.current = { foto, caminho };
       }
-      if (foto || removerFoto) await salvarAvatar(usuarioId, caminho);
+      if (mudouAvatar || mudouBio) {
+        await salvarDadosPerfil(usuarioId, {
+          ...(mudouAvatar ? { avatar_path: caminho } : {}),
+          ...(mudouBio ? { bio: novaBio || null } : {}),
+        });
+        if (mudouAvatar) {
+          setAvatarInicial(caminho);
+          setFoto(null);
+          setRemoverFoto(false);
+          fotoEnviada.current = null;
+        }
+        if (mudouBio) setBioInicial(novaBio);
+      }
       let pendente = false;
       if (novoNome !== nomeInicial || mudouEmail) {
         const { data, error } = await supabase.auth.updateUser({
@@ -91,7 +120,6 @@ function FormularioPerfil({ usuarioId, nomeInicial, emailInicial }: { usuarioId:
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView contentContainerStyle={visual.content} keyboardShouldPersistTaps="handled">
           <Cabecalho titulo="Editar perfil" voltar />
-          <Text accessibilityRole="header" style={visual.title}>Seu nome, sua coleção.</Text>
           <View style={{ alignItems: 'center', marginTop: 20 }}>
             {foto ? <Image source={{ uri: foto.uri }} style={{ width: 80, height: 80, borderRadius: 40 }} /> : <Avatar nome={nome} caminho={removerFoto ? null : avatarInicial} tamanho={80} />}
           </View>
@@ -102,6 +130,11 @@ function FormularioPerfil({ usuarioId, nomeInicial, emailInicial }: { usuarioId:
           <View style={{ gap: 10, marginTop: 20 }}>
             <Text style={visual.section}>Nome</Text>
             <CampoTexto icone="perfil" accessibilityLabel="Nome" style={estilos.campo} value={nome} onChangeText={setNome} maxLength={80} editable={!bloqueado} />
+            <Text style={visual.section}>Bio pública <Text style={visual.meta}>· Opcional</Text></Text>
+            <CampoTexto icone="editar" accessibilityLabel="Bio pública, opcional" style={[estilos.campo, estilos.bio]}
+              value={bio} onChangeText={setBio} placeholder="O que você gosta de descobrir?" placeholderTextColor={paleta.suave}
+              multiline maxLength={limiteBio} editable={!bloqueado} />
+            <Text style={[visual.meta, estilos.contador]}>{bio.length}/{limiteBio}</Text>
             <Text style={visual.section}>E-mail</Text>
             <CampoTexto icone="email" accessibilityLabel="E-mail" style={estilos.campo} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} maxLength={254} editable={!bloqueado} />
             {mudouEmail && <Text style={visual.subtitle}>A mudança de e-mail pode exigir confirmação.</Text>}
@@ -129,4 +162,6 @@ const estilos = StyleSheet.create({
     paddingRight: 12,
     fontSize: 16,
   },
+  bio: { textAlignVertical: "top", paddingTop: 14, paddingBottom: 12, height: 96 },
+  contador: { textAlign: "right" },
 });

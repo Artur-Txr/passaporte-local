@@ -31,6 +31,10 @@ const glifos = {
   curtido: "\ue87d",
   comentar: "\ue0cb",
   adicionar: "\ue145",
+  filtros: "\ue429",
+  fechar: "\ue5cd",
+  informacao: "\ue88e",
+  sair: "\ue9ba",
 };
 export default function Icone({
   nome,

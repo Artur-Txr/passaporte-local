@@ -4,6 +4,7 @@ import { coordenadasValidas, type Coordenadas } from "../lib/mapa";
 import { useFeedback } from "../contextos/FeedbackContext";
 import { fotosDaVisita } from "../dados/visitas";
 import { paleta } from "../lib/paleta";
+import type { FocoCapa } from "../lib/capaVisita";
 import Text from "../componentes/Texto";
 import type { Visita } from "../dados/visitas";
 import EstadoConsulta from "../componentes/EstadoConsulta";
@@ -57,6 +58,7 @@ function FormularioEdicao({ visita }: { visita: Visita }) {
   const [comentario, setComentario] = useState(visita?.comentario ?? "");
 
   const [fotos, setFotos] = useState<FotoAlbum[]>(() => fotosDaVisita(visita));
+  const [focoCapa, setFocoCapa] = useState<FocoCapa>(visita.capa_foco ?? 50);
   const [selecionandoFoto, setSelecionandoFoto] = useState(false);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -78,7 +80,7 @@ function FormularioEdicao({ visita }: { visita: Visita }) {
   const bloqueado = salvando || selecionandoFoto || !rascunho.pronto;
   const fotosOriginais = fotosDaVisita(original);
   const fotosAlteradas = fotos.length !== fotosOriginais.length || fotos.some((foto, indice) => foto !== fotosOriginais[indice]);
-  const alterado = lugar !== original.lugar || cidade !== original.cidade || uf !== original.uf || categoria !== original.categoria || data !== original.data || comentario !== original.comentario || fotosAlteradas || localizacao?.latitude !== (original.latitude ?? undefined) || localizacao?.longitude !== (original.longitude ?? undefined);
+  const alterado = lugar !== original.lugar || cidade !== original.cidade || uf !== original.uf || categoria !== original.categoria || data !== original.data || comentario !== original.comentario || fotosAlteradas || focoCapa !== (original.capa_foco ?? 50) || localizacao?.latitude !== (original.latitude ?? undefined) || localizacao?.longitude !== (original.longitude ?? undefined);
   const concluirESair = useProtegerFormulario(alterado, bloqueado);
 
 
@@ -159,6 +161,7 @@ function FormularioEdicao({ visita }: { visita: Visita }) {
         data,
         comentario: comentario.trim(),
         foto_path: capa ?? null,
+        capa_foco: capa ? focoCapa : 50,
         fotos_adicionais: fotosAdicionais,
         latitude: localizacao?.latitude ?? null,
         longitude: localizacao?.longitude ?? null,
@@ -271,7 +274,8 @@ function FormularioEdicao({ visita }: { visita: Visita }) {
           <SeletorLocalizacao buscaInicial={[lugar, cidade, uf].filter(Boolean).join(", ")} valor={localizacao} onChange={setLocalizacao} bloqueado={bloqueado} />
               <Text style={[styles.fieldLabel, { marginTop: 24 }]}>Minha lembrança</Text>
 
-              <EditorAlbum fotos={fotos} onChange={setFotos} bloqueado={bloqueado} onSelecionandoChange={acompanharSelecao} />
+              <EditorAlbum fotos={fotos} onChange={novasFotos => { if (novasFotos[0] !== fotos[0]) setFocoCapa(50); setFotos(novasFotos); }}
+                focoCapa={focoCapa} onFocoCapa={setFocoCapa} bloqueado={bloqueado} onSelecionandoChange={acompanharSelecao} />
 
               <Text style={styles.fieldLabel}>Sua lembrança (opcional)</Text>
               <CampoTexto icone="editar"

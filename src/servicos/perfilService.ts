@@ -54,13 +54,17 @@ export async function enviarAvatar(usuarioId: string, foto: FotoSelecionada) {
   return caminho;
 }
 
-export async function salvarAvatar(usuarioId: string, caminho: string | null) {
-  const anterior = await supabase.from('perfis').select('avatar_path').eq('id', usuarioId).single();
-  if (anterior.error) throw anterior.error;
-  const { error } = await supabase.from('perfis').update({ avatar_path: caminho }).eq('id', usuarioId).select('id').single();
+export async function salvarDadosPerfil(usuarioId: string, dados: { avatar_path?: string | null; bio?: string | null }) {
+  const caminho = dados.avatar_path;
+  let antigo: string | null = null;
+  if (caminho !== undefined) {
+    const anterior = await supabase.from('perfis').select('avatar_path').eq('id', usuarioId).single();
+    if (anterior.error) throw anterior.error;
+    antigo = anterior.data.avatar_path as string | null;
+  }
+  const { error } = await supabase.from('perfis').update(dados).eq('id', usuarioId).select('id').single();
   if (error) throw error;
   if (caminho) await atualizarPendentes(usuarioId, lista => lista.filter(item => item.caminho !== caminho));
-  const antigo = anterior.data.avatar_path as string | null;
   if (antigo && antigo !== caminho) {
     await registrarPendente(usuarioId, antigo);
     try { await limparAvatarAntigo(usuarioId, antigo); } catch { /* A revisão de pendentes fará outra tentativa. */ }

@@ -1,4 +1,5 @@
 import type { Visita } from '../dados/visitas';
+import type { FocoCapa } from '../lib/capaVisita';
 import { supabase } from '../lib/supabase';
 
 export type DadosVisita = Omit<Visita, 'id'>;
@@ -14,13 +15,14 @@ type VisitaBanco = {
   comentario: string;
   avaliacao: number | null;
   foto_path: string | null;
+  capa_foco: FocoCapa;
   fotos_adicionais: string[];
   latitude: number | null;
   longitude: number | null;
 };
 
 const CAMPOS =
-  'id, usuario_id, lugar, cidade, uf, categoria, data_visita, comentario, avaliacao, foto_path, fotos_adicionais, latitude, longitude';
+  'id, usuario_id, lugar, cidade, uf, categoria, data_visita, comentario, avaliacao, foto_path, capa_foco, fotos_adicionais, latitude, longitude';
 
 function dataParaBanco(data: string) {
   const [dia, mes, ano] = data.split('/');
@@ -79,6 +81,7 @@ function converterVisita(registro: VisitaBanco): Visita {
     comentario: registro.comentario,
     avaliacao: registro.avaliacao,
     foto_path: registro.foto_path,
+    capa_foco: registro.capa_foco ?? 50,
     fotos_adicionais: registro.fotos_adicionais,
     latitude: registro.latitude,
     longitude: registro.longitude,
@@ -122,6 +125,7 @@ export async function cadastrarVisita(
       comentario: dados.comentario.trim(),
       avaliacao: dados.avaliacao ?? null,
       foto_path: dados.foto_path ?? null,
+      capa_foco: dados.capa_foco ?? 50,
       fotos_adicionais: dados.fotos_adicionais ?? [],
       latitude: dados.latitude ?? null,
       longitude: dados.longitude ?? null,
@@ -160,6 +164,7 @@ export async function atualizarVisita(
       ...(dados.foto_path !== undefined
         ? { foto_path: dados.foto_path }
         : {}),
+      ...(dados.capa_foco !== undefined ? { capa_foco: dados.capa_foco } : {}),
       ...(dados.fotos_adicionais !== undefined ? { fotos_adicionais: dados.fotos_adicionais } : {}),
       ...(dados.latitude !== undefined ? { latitude: dados.latitude, longitude: dados.longitude } : {}),
     })
